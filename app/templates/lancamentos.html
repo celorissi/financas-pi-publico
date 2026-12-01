@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}Lançamentos • Finanças Pi{% endblock %}
+
+{% block content %}
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-white">Lançamentos, Despesas Fixas e Entradas ({{ ano }})</h1>
+    <p class="text-sm text-slate-400">Cadastre, categorize, altere o status ou exclua registros do período.</p>
+  </div>
+
+  <!-- Cadastro Rápido de Categoria -->
+  <form method="post" action="{{ url_for('lancamentos.criar_categoria') }}"
+        class="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+    <span class="text-xs font-medium text-slate-400 whitespace-nowrap">Nova categoria:</span>
+    <input type="text"
+           name="nome"
+           required
+           placeholder="Ex: Pets, Viagem..."
+           class="w-40 sm:w-48 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white" />
+    <button type="submit"
+            class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-semibold px-3 py-1 rounded-lg text-xs transition whitespace-nowrap">
+      + Adicionar
+    </button>
+  </form>
+</div>
+
+<!-- Formulários de Cadastro Rápido -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+  <!-- Nova Entrada -->
+  <form method="post" action="{{ url_for('lancamentos.criar_entrada') }}" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+    <h2 class="font-semibold text-emerald-400">Nova Entrada</h2>
+    <input type="text" name="descricao" required placeholder="Descrição (ex: Salário)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <div class="grid grid-cols-2 gap-2">
+      <input type="text" name="origem" placeholder="Origem (ex: Empresa)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      <select name="tipo_renda" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option>Renda Trabalho</option>
+        <option>Renda Extra</option>
+        <option>Investimento</option>
+        <option>Proventos</option>
+      </select>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <input type="date" name="data_recebimento" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      <input type="text" name="valor" required placeholder="Valor (ex: 5000,00)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    </div>
+    <label class="flex items-center gap-2 text-xs text-slate-300">
+      <input type="checkbox" name="feito" class="rounded" /> Já recebido (Realizado)
+    </label>
+    <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition">
+      Salvar Entrada
+    </button>
+  </form>
+
+  <!-- Novo Lançamento (Variável / Adicional) -->
+  <form id="form-lancamento" method="post" action="{{ url_for('lancamentos.criar_lancamento') }}" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+    <h2 class="font-semibold text-rose-400">Nova Despesa Variável / Adicional</h2>
+    <input type="text"
+           id="lanc-descricao"
+           name="descricao"
+           list="lista-descricoes"
+           autocomplete="off"
+           required
+           placeholder="Selecione ou digite (ex: Luz, Mercado)"
+           class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <datalist id="lista-descricoes">
+      {% for item in sugestoes_descricao %}
+        <option value="{{ item }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <div class="grid grid-cols-2 gap-2">
+      <select name="categoria_aba" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option value="VARIAVEL">Variável</option>
+        <option value="ADICIONAL">Adicional</option>
+      </select>
+      <select id="lanc-categoria" name="categoria" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option value="">Sem categoria</option>
+        {% for c in categorias %}
+          <option value="{{ c.nome }}">{{ c.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <select id="lanc-forma-pagamento" name="forma_pagamento" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option>Pix</option>
+        <option>Débito</option>
+        <option>Crédito</option>
+        <option>Dinheiro</option>
+      </select>
+      <input type="date" name="data_pagamento" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      <input type="text" id="lanc-valor" name="valor" required placeholder="Valor (ex: 120,50)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    </div>
+    <label class="flex items-center gap-2 text-xs text-slate-300">
+      <input type="checkbox" name="feito" class="rounded" /> Pago / Concluído
+    </label>
+    <button type="submit" class="w-full bg-rose-500 hover:bg-rose-400 text-white font-semibold py-2 rounded-lg text-sm transition">
+      Salvar Despesa
+    </button>
+  </form>
+
+  <!-- Nova Despesa Fixa -->
+  <form id="form-fixa" method="post" action="{{ url_for('lancamentos.criar_fixa') }}" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+    <h2 class="font-semibold text-sky-400">Nova Despesa Fixa (12 meses)</h2>
+    <input type="hidden" name="ano" value="{{ ano }}" />
+    <input type="text"
+           id="fixa-descricao"
+           name="descricao"
+           list="lista-fixas"
+           autocomplete="off"
+           required
+           placeholder="Selecione ou digite (ex: Aluguel, Escola)"
+           class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <datalist id="lista-fixas">
+      {% for item in sugestoes_fixas %}
+        <option value="{{ item }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <div class="grid grid-cols-2 gap-2">
+      <select id="fixa-categoria" name="categoria" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option value="">Sem categoria</option>
+        {% for c in categorias %}
+          <option value="{{ c.nome }}">{{ c.nome }}</option>
+        {% endfor %}
+      </select>
+      <select id="fixa-forma-pagamento" name="forma_pagamento" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option>Débito</option>
+        <option>Pix</option>
+        <option>Crédito</option>
+        <option>Dinheiro</option>
+      </select>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <input type="number" name="dia_vencimento" min="1" max="31" value="10" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      <input type="text" id="fixa-valor-mensal" name="valor_mensal" required placeholder="Valor mensal base (ex: 150,00)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    </div>
+    <label class="flex items-center gap-2 text-xs text-slate-300">
+      <input type="checkbox" name="feito" class="rounded" /> Marcada como paga
+    </label>
+    <button type="submit" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition">
+      Criar Despesa Fixa
+    </button>
+  </form>
+</div>
+
+<!-- Despesas Fixas Cadastradas -->
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8 overflow-x-auto">
+  <h2 class="text-base font-semibold text-white mb-4">Despesas Fixas Cadastradas</h2>
+  <table class="w-full text-sm text-left">
+    <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+      <tr>
+        <th class="py-2 pr-3">Despesa</th>
+        <th class="py-2 px-2">Categoria</th>
+        <th class="py-2 px-2">Dia</th>
+        <th class="py-2 px-2">Pagamento</th>
+        <th class="py-2 px-2">Total Ano</th>
+        <th class="py-2 pl-2">Ações</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-800/70">
+      {% for f in fixas %}
+      <tr class="hover:bg-slate-800/40">
+        <td class="py-2.5 pr-3 font-medium text-white">{{ f.descricao }}</td>
+        <td class="py-2.5 px-2 text-xs text-sky-300">{{ f.categoria or "—" }}</td>
+        <td class="py-2.5 px-2 text-slate-300">Dia {{ f.dia_vencimento }}</td>
+        <td class="py-2.5 px-2 text-slate-300">{{ f.forma_pagamento }}</td>
+        <td class="py-2.5 px-2 text-sky-400 font-medium">R$ {{ "%.2f"|format(f.total_ano()) }}</td>
+        <td class="py-2.5 pl-2">
+          <div class="flex items-center gap-2">
+            <form method="post" action="{{ url_for('lancamentos.toggle_fixa', fixa_id=f.id) }}">
+              <button type="submit" title="Alternar status" class="px-2.5 py-1 rounded text-xs font-medium transition {% if f.feito %}bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30{% else %}bg-amber-500/20 text-amber-300 hover:bg-amber-500/30{% endif %}">
+                {{ "Pago" if f.feito else "Pendente" }}
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('lancamentos.excluir_fixa', fixa_id=f.id) }}" onsubmit="return confirm('Excluir a despesa fixa {{ f.descricao }}?');">
+              <button type="submit" class="px-2.5 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
+                Excluir
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" class="py-4 text-center text-slate-500 text-xs">Nenhuma despesa fixa cadastrada para {{ ano }}.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Últimos Lançamentos e Entradas -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- Despesas Variáveis e Adicionais -->
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+    <h2 class="text-base font-semibold text-white mb-3">Despesas Variáveis e Adicionais</h2>
+    <table class="w-full text-sm text-left">
+      <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="py-2 pr-2">Descrição</th>
+          <th class="py-2 px-2">Categoria / Tipo / Pag.</th>
+          <th class="py-2 px-2">Valor</th>
+          <th class="py-2 pl-2">Ações</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        {% for l in lancamentos %}
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 pr-2">
+            <p class="font-medium text-white">{{ l.descricao }}</p>
+            <p class="text-xs text-slate-500">{{ l.data_pagamento.strftime('%d/%m/%Y') if l.data_pagamento else '' }}</p>
+          </td>
+          <td class="py-2.5 px-2 text-xs text-slate-400">
+            {% if l.categoria %}<span class="text-sky-300">{{ l.categoria }}</span> • {% endif %}{{ l.categoria_aba }} • {{ l.forma_pagamento }}
+          </td>
+          <td class="py-2.5 px-2 text-rose-400 font-medium">R$ {{ "%.2f"|format(l.valor) }}</td>
+          <td class="py-2.5 pl-2">
+            <div class="flex items-center gap-2">
+              <form method="post" action="{{ url_for('lancamentos.toggle_lancamento', item_id=l.id) }}">
+                <button type="submit" class="px-2 py-1 rounded text-xs font-medium transition {% if l.feito %}bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30{% else %}bg-slate-800 text-slate-300 hover:bg-slate-700{% endif %}">
+                  {{ "Sim" if l.feito else "Não" }}
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('lancamentos.excluir_lancamento', item_id=l.id) }}" onsubmit="return confirm('Excluir este lançamento?');">
+                <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
+                  Excluir
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="py-4 text-center text-slate-500 text-xs">Nenhum lançamento registrado.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Entradas Registradas -->
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+    <h2 class="text-base font-semibold text-white mb-3">Entradas Registradas</h2>
+    <table class="w-full text-sm text-left">
+      <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="py-2 pr-2">Descrição</th>
+          <th class="py-2 px-2">Tipo</th>
+          <th class="py-2 px-2">Valor</th>
+          <th class="py-2 pl-2">Ações</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        {% for e in entradas %}
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 pr-2">
+            <p class="font-medium text-white">{{ e.descricao }}</p>
+            <p class="text-xs text-slate-500">{{ e.data_recebimento.strftime('%d/%m/%Y') if e.data_recebimento else '' }}</p>
+          </td>
+          <td class="py-2.5 px-2 text-xs text-slate-400">{{ e.tipo_renda }}</td>
+          <td class="py-2.5 px-2 text-emerald-400 font-medium">R$ {{ "%.2f"|format(e.valor) }}</td>
+          <td class="py-2.5 pl-2">
+            <div class="flex items-center gap-2">
+              <form method="post" action="{{ url_for('lancamentos.toggle_entrada', item_id=e.id) }}">
+                <button type="submit" class="px-2 py-1 rounded text-xs font-medium transition {% if e.feito %}bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30{% else %}bg-slate-800 text-slate-300 hover:bg-slate-700{% endif %}">
+                  {{ "Sim" if e.feito else "Não" }}
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('lancamentos.excluir_entrada', item_id=e.id) }}" onsubmit="return confirm('Excluir esta entrada?');">
+                <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
+                  Excluir
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="py-4 text-center text-slate-500 text-xs">Nenhuma entrada registrada.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="presets-lancamentos-data">
+  {{ (presets_lancamentos or {}) | tojson }}
+</script>
+<script type="application/json" id="presets-fixas-data">
+  {{ (presets_fixas or {}) | tojson }}
+</script>
+<script>
+  (() => {
+    const parseJsonSafe = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return {};
+      try {
+        const parsed = JSON.parse(el.textContent || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    };
+
+    const formatarMoedaPtBr = (valorNum) => {
+      const num = Number(valorNum || 0);
+      if (!Number.isFinite(num) || num <= 0) return '';
+      return num.toFixed(2).replace('.', ',');
+    };
+
+    const ligarPreset = ({ inputId, selectId, categoriaId, valorId, presets }) => {
+      const inputEl = document.getElementById(inputId);
+      const selectEl = document.getElementById(selectId);
+      const catEl = document.getElementById(categoriaId);
+      const valorEl = document.getElementById(valorId);
+      if (!inputEl) return;
+
+      let valorAutoPreenchido = '';
+
+      const aplicar = () => {
+        const chave = (inputEl.value || '').trim();
+        const preset = presets[chave];
+        if (!preset) return;
+
+        if (selectEl && preset.forma_pagamento) {
+          const existeOpcao = Array.from(selectEl.options).some(
+            (opt) => opt.value === preset.forma_pagamento || opt.text === preset.forma_pagamento
+          );
+          if (existeOpcao) {
+            selectEl.value = preset.forma_pagamento;
+          }
+        }
+
+        if (catEl && preset.categoria) {
+          const existeCat = Array.from(catEl.options).some((opt) => opt.value === preset.categoria);
+          if (existeCat) {
+            catEl.value = preset.categoria;
+          }
+        }
+
+        if (valorEl) {
+          const formatado = formatarMoedaPtBr(preset.valor);
+          const atual = (valorEl.value || '').trim();
+          if (formatado && (!atual || atual === valorAutoPreenchido)) {
+            valorEl.value = formatado;
+            valorAutoPreenchido = formatado;
+          }
+        }
+      };
+
+      inputEl.addEventListener('change', aplicar);
+      inputEl.addEventListener('input', aplicar);
+    };
+
+    ligarPreset({
+      inputId: 'lanc-descricao',
+      selectId: 'lanc-forma-pagamento',
+      categoriaId: 'lanc-categoria',
+      valorId: 'lanc-valor',
+      presets: parseJsonSafe('presets-lancamentos-data'),
+    });
+
+    ligarPreset({
+      inputId: 'fixa-descricao',
+      selectId: 'fixa-forma-pagamento',
+      categoriaId: 'fixa-categoria',
+      valorId: 'fixa-valor-mensal',
+      presets: parseJsonSafe('presets-fixas-data'),
+    });
+  })();
+</script>
+{% endblock %}

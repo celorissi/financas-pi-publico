@@ -1,0 +1,22 @@
+# Ambiente virtual e Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Banco de dados local, backups e planilhas
+instance/
+*.db
+*.sqlite*
+*.json
+!examples/*.json
+*.xlsx
+
+# Logs e arquivos temporários
+*.log

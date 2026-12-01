@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}Dashboard • Finanças Pi{% endblock %}
+
+{% block content %}
+<div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-white">
+      Análise Financeira — <span id="titulo-ano">{{ dados.ano }}</span>
+    </h1>
+    <p class="text-sm text-slate-400">
+      Mês de referência: <span class="text-sky-400 font-medium">{{ dados.nome_mes_foco }}</span>
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <!-- Filtro de Ano e Mês -->
+    <form method="get" action="{{ url_for('dashboard.index') }}" class="flex flex-wrap items-center gap-2">
+      <input type="number" id="filtro-ano" name="ano" value="{{ dados.ano }}"
+             class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+      <select name="mes" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white">
+        <option value="0" {% if config.mes_override == 0 %}selected{% endif %}>Mês Atual (Real)</option>
+        {% for m in dados.meses %}
+          <option value="{{ m.mes }}" {% if config.mes_override == m.mes %}selected{% endif %}>{{ m.nome_mes }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit"
+              class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-3.5 py-1.5 rounded-lg text-sm transition">
+        Aplicar
+      </button>
+    </form>
+
+    <!-- Exportar Backup JSON -->
+    <a href="{{ url_for('backup.exportar_json') }}"
+       class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+      Exportar JSON
+    </a>
+
+    <!-- Importar Backup JSON -->
+    <form method="post" action="{{ url_for('backup.importar_json') }}" enctype="multipart/form-data"
+          class="flex flex-wrap items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
+      <input type="file" name="arquivo_json" accept=".json,application/json" required
+             class="text-xs text-slate-300 max-w-44 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-sky-500/15 file:text-sky-300 hover:file:bg-sky-500/25" />
+      <label class="flex items-center gap-1 text-xs text-slate-400 cursor-pointer"
+             title="Apaga os registros atuais antes de restaurar o backup">
+        <input type="checkbox" name="substituir" class="rounded" /> Substituir tudo
+      </label>
+      <button type="submit"
+              onclick="return confirm('Importar este backup JSON?');"
+              class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1 rounded text-xs transition">
+        Importar
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- KPIs do Mês -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Entradas ({{ dados.nome_mes_foco }})</p>
+    <p class="text-2xl font-bold text-emerald-400 mt-1">R$ {{ "%.2f"|format(dados.mes_atual.entrada.realizado) }}</p>
+    <p class="text-xs text-slate-400 mt-1">
+      Previsto: R$ {{ "%.2f"|format(dados.mes_atual.entrada.previsto) }} • Pend: R$ {{ "%.2f"|format(dados.mes_atual.entrada.pendente) }}
+    </p>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Saídas ({{ dados.nome_mes_foco }})</p>
+    <p class="text-2xl font-bold text-rose-400 mt-1">R$ {{ "%.2f"|format(dados.mes_atual.saida.realizado) }}</p>
+    <p class="text-xs text-slate-400 mt-1">
+      Previsto: R$ {{ "%.2f"|format(dados.mes_atual.saida.previsto) }} • Pend: R$ {{ "%.2f"|format(dados.mes_atual.saida.pendente) }}
+    </p>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Aportes ({{ dados.nome_mes_foco }})</p>
+    <p class="text-2xl font-bold text-sky-400 mt-1">R$ {{ "%.2f"|format(dados.mes_atual.aporte.realizado) }}</p>
+    <p class="text-xs text-slate-400 mt-1">
+      {{ "%.1f"|format(dados.mes_atual.aporte.percentual_sobre_entrada) }}% das entradas realizadas
+    </p>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Saldo Disponível</p>
+    <p class="text-2xl font-bold text-white mt-1">R$ {{ "%.2f"|format(dados.saldos.saldo_disponivel) }}</p>
+    <p class="text-xs text-slate-400 mt-1">
+      Reserva: R$ {{ "%.2f"|format(dados.saldos.reserva_atual) }}
+    </p>
+  </div>
+</div>
+
+<!-- Gráficos + Reserva de Emergência -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="text-base font-semibold text-white mb-4">Fluxo Mensal Realizado (Entradas vs. Saídas vs. Aportes)</h2>
+    <canvas id="fluxoMensalChart" height="120"></canvas>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+    <div>
+      <h2 class="text-base font-semibold text-white mb-1">Reserva de Emergência</h2>
+      <p class="text-xs text-slate-400 mb-4">
+        Meta: {{ dados.reserva_emergencia.multiplicador }}x sobre média de {{ dados.reserva_emergencia.base }}
+      </p>
+
+      <div class="w-full bg-slate-800 rounded-full h-3 mb-2 overflow-hidden">
+        <div id="reserva-barra"
+             class="bg-sky-400 h-3 rounded-full transition-all duration-300"
+             data-pct="{{ dados.reserva_emergencia.progresso_pct }}"></div>
+      </div>
+      <div class="flex justify-between text-xs text-slate-300 mb-4">
+        <span>{{ "%.1f"|format(dados.reserva_emergencia.progresso_pct) }}% concluído</span>
+        <span>Falta: R$ {{ "%.2f"|format(dados.reserva_emergencia.falta) }}</span>
+      </div>
+
+      <dl class="space-y-1.5 text-sm border-t border-slate-800 pt-3">
+        <div class="flex justify-between">
+          <dt class="text-slate-400">Atual:</dt>
+          <dd class="font-medium">R$ {{ "%.2f"|format(dados.reserva_emergencia.atual) }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-400">Objetivo:</dt>
+          <dd class="font-medium text-sky-400">R$ {{ "%.2f"|format(dados.reserva_emergencia.objetivo) }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <form method="post" action="{{ url_for('dashboard.atualizar_config') }}"
+          class="mt-4 pt-3 border-t border-slate-800 grid grid-cols-2 gap-2 text-xs">
+      <input type="hidden" name="ano_referencia" value="{{ dados.ano }}" />
+      <div>
+        <label class="text-slate-400 block mb-1">Saldo Inicial</label>
+        <input type="text" name="saldo_inicial" value="{{ config.saldo_inicial }}"
+               class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white" />
+      </div>
+      <div>
+        <label class="text-slate-400 block mb-1">Reserva Inicial</label>
+        <input type="text" name="reserva_inicial" value="{{ config.reserva_inicial }}"
+               class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white" />
+      </div>
+      <div>
+        <label class="text-slate-400 block mb-1">Multiplicador</label>
+        <input type="text" name="multiplicador_reserva" value="{{ config.multiplicador_reserva }}"
+               class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white" />
+      </div>
+      <div>
+        <label class="text-slate-400 block mb-1">Base</label>
+        <select name="base_reserva" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">
+          <option value="saida" {% if config.base_reserva == 'saida' %}selected{% endif %}>Média Saída</option>
+          <option value="fixa" {% if config.base_reserva == 'fixa' %}selected{% endif %}>Média Fixa</option>
+        </select>
+      </div>
+      <button type="submit"
+              class="col-span-2 mt-1 bg-slate-800 hover:bg-slate-700 text-white py-1.5 rounded-lg font-medium transition">
+        Salvar Parâmetros
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Gastos por Categoria (Mês de Referência + Consolidado do Ano) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+    <div>
+      <h2 class="text-base font-semibold text-white mb-1">Categorias ({{ dados.nome_mes_foco }})</h2>
+      <p class="text-xs text-slate-400 mb-4">
+        Total categorizado no mês: <span class="text-rose-400 font-medium">R$ {{ "%.2f"|format(dados.categorias_mes.total) }}</span>
+      </p>
+      <div class="max-w-xs mx-auto">
+        <canvas id="categoriasMesChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
+      <h2 class="text-base font-semibold text-white">Detalhamento por Categoria — {{ dados.nome_mes_foco }} e Ano {{ dados.ano }}</h2>
+      <span class="text-xs text-slate-400">
+        Total Ano: <strong class="text-sky-400">R$ {{ "%.2f"|format(dados.categorias_ano.total) }}</strong>
+      </span>
+    </div>
+
+    {% set mapa_mes = {} %}
+    {% for item in dados.categorias_mes.itens %}
+      {% set _ = mapa_mes.update({item.categoria: item}) %}
+    {% endfor %}
+
+    <table class="w-full text-sm text-left">
+      <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="py-2 pr-3">Categoria</th>
+          <th class="py-2 px-3">{{ dados.nome_mes_foco }}</th>
+          <th class="py-2 px-3">% Mês</th>
+          <th class="py-2 px-3">Ano {{ dados.ano }}</th>
+          <th class="py-2 pl-3">% Ano</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        {% for cat_ano in dados.categorias_ano.itens %}
+          {% set cat_m = mapa_mes.get(cat_ano.categoria) %}
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 pr-3 font-medium text-white">{{ cat_ano.categoria }}</td>
+            <td class="py-2 px-3 text-rose-400">
+              R$ {{ "%.2f"|format(cat_m.valor if cat_m else 0.0) }}
+            </td>
+            <td class="py-2 px-3 text-xs text-slate-300">
+              {{ "%.1f"|format(cat_m.pct if cat_m else 0.0) }}%
+            </td>
+            <td class="py-2 px-3 text-sky-400 font-medium">
+              R$ {{ "%.2f"|format(cat_ano.valor) }}
+            </td>
+            <td class="py-2 pl-3 text-xs text-slate-300">
+              {{ "%.1f"|format(cat_ano.pct) }}%
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" class="py-4 text-center text-slate-500 text-xs">
+              Nenhuma despesa categorizada registrada em {{ dados.ano }}.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Matriz Anual -->
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+  <h2 class="text-base font-semibold text-white mb-4">Matriz Mensal Consolidada (Realizado)</h2>
+  <table class="w-full text-sm text-left">
+    <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+      <tr>
+        <th class="py-2 pr-4">Mês</th>
+        <th class="py-2 px-3">Entrada</th>
+        <th class="py-2 px-3">Saída</th>
+        <th class="py-2 px-3">Aporte</th>
+        <th class="py-2 pl-3">Saldo Mês</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-800/70">
+      {% for m in dados.meses %}
+      <tr class="hover:bg-slate-800/40">
+        <td class="py-2 pr-4 font-medium text-white">{{ m.nome_mes }}</td>
+        <td class="py-2 px-3 text-emerald-400">R$ {{ "%.2f"|format(m.entrada.realizado) }}</td>
+        <td class="py-2 px-3 text-rose-400">R$ {{ "%.2f"|format(m.saida.realizado) }}</td>
+        <td class="py-2 px-3 text-sky-400">R$ {{ "%.2f"|format(m.aporte.realizado) }}</td>
+        <td class="py-2 pl-3 font-semibold">R$ {{ "%.2f"|format(m.saldo.realizado) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="grafico-data">
+  {{ {
+    "labels": (grafico.labels if grafico and grafico.labels else []),
+    "entradas": (grafico.entradas if grafico and grafico.entradas else []),
+    "saidas": (grafico.saidas if grafico and grafico.saidas else []),
+    "aportes": (grafico.aportes if grafico and grafico.aportes else []),
+    "categorias_mes_labels": (grafico.categorias_mes_labels if grafico and grafico.categorias_mes_labels else []),
+    "categorias_mes_valores": (grafico.categorias_mes_valores if grafico and grafico.categorias_mes_valores else [])
+  } | tojson }}
+</script>
+<script>
+  (() => {
+    const inputAno = document.getElementById('filtro-ano');
+    const tituloAno = document.getElementById('titulo-ano');
+    if (inputAno && tituloAno) {
+      const atualizarTituloAno = () => {
+        const val = inputAno.value.trim();
+        if (val.length === 4) {
+          tituloAno.textContent = val;
+        }
+      };
+      inputAno.addEventListener('input', atualizarTituloAno);
+      inputAno.addEventListener('change', atualizarTituloAno);
+    }
+
+    const barra = document.getElementById('reserva-barra');
+    if (barra) {
+      const pct = Math.max(0, Math.min(100, parseFloat(barra.dataset.pct) || 0));
+      barra.style.width = `${pct}%`;
+    }
+
+    const canvas = document.getElementById('fluxoMensalChart');
+    const dataEl = document.getElementById('grafico-data');
+    if (!canvas || !dataEl || typeof Chart === 'undefined') return;
+
+    let payload = {
+      labels: [],
+      entradas: [],
+      saidas: [],
+      aportes: [],
+      categorias_mes_labels: [],
+      categorias_mes_valores: [],
+    };
+    try {
+      const parsed = JSON.parse(dataEl.textContent || '{}');
+      if (parsed && typeof parsed === 'object') {
+        payload = { ...payload, ...parsed };
+      }
+    } catch {
+      return;
+    }
+
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: Array.isArray(payload.labels) ? payload.labels : [],
+        datasets: [
+          { label: 'Entradas', data: Array.isArray(payload.entradas) ? payload.entradas : [], backgroundColor: '#10b981', borderRadius: 6 },
+          { label: 'Saídas', data: Array.isArray(payload.saidas) ? payload.saidas : [], backgroundColor: '#f43f5e', borderRadius: 6 },
+          { label: 'Aportes', data: Array.isArray(payload.aportes) ? payload.aportes : [], backgroundColor: '#38bdf8', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#cbd5e1' } } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+        }
+      }
+    });
+
+    const catCanvas = document.getElementById('categoriasMesChart');
+    const catLabels = Array.isArray(payload.categorias_mes_labels) ? payload.categorias_mes_labels : [];
+    const catValores = Array.isArray(payload.categorias_mes_valores) ? payload.categorias_mes_valores : [];
+    if (catCanvas && catLabels.length > 0 && catValores.length > 0) {
+      const paleta = [
+        '#38bdf8',
+        '#f43f5e',
+        '#10b981',
+        '#f59e0b',
+        '#a78bfa',
+        '#fb7185',
+        '#2dd4bf',
+        '#60a5fa',
+        '#94a3b8',
+      ];
+      new Chart(catCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels,
+          datasets: [
+            {
+              data: catValores,
+              backgroundColor: catLabels.map((_, idx) => paleta[idx % paleta.length]),
+              borderColor: '#0f172a',
+              borderWidth: 2,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#cbd5e1', boxWidth: 12, padding: 10 },
+            }
+          }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

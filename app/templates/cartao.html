@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Cartão de Crédito • Finanças Pi{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold text-white mb-6">Conciliação de Fatura — {{ resumo.nome_mes }}/{{ ano }}</h1>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase text-slate-400">Lançado no Crédito (Fixa + Var + Adic)</p>
+    <p class="text-2xl font-bold text-sky-400 mt-1">R$ {{ "%.2f"|format(resumo.saida.credito_lancado) }}</p>
+  </div>
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase text-slate-400">Fatura Registrada no Mês</p>
+    <p class="text-2xl font-bold text-white mt-1">R$ {{ "%.2f"|format(resumo.saida.fatura_lancada) }}</p>
+  </div>
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase text-slate-400">Diferença (Fatura - Lançado)</p>
+    <p class="text-2xl font-bold {% if resumo.saida.diferenca_fatura > 0 %}text-amber-400{% else %}text-emerald-400{% endif %} mt-1">
+      R$ {{ "%.2f"|format(resumo.saida.diferenca_fatura) }}
+    </p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <form method="post" action="{{ url_for('cartao.criar_fatura') }}" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+    <h2 class="font-semibold text-white">Registrar Fatura</h2>
+    <input type="text" name="descricao" required placeholder="Descrição (ex: Cartão Nubank)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <input type="text" name="destino" placeholder="Destino / Cartão" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Vencimento</label>
+        <input type="date" name="data_vencimento" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Valor da Fatura</label>
+        <input type="text" name="valor_fatura" required placeholder="0,00" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-xs text-slate-300">
+      <input type="checkbox" name="feito" class="rounded" /> Fatura paga
+    </label>
+    <button type="submit" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition">
+      Salvar Fatura
+    </button>
+  </form>
+
+  <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+    <h2 class="font-semibold text-white mb-3">Histórico de Faturas</h2>
+    <table class="w-full text-sm text-left">
+      <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="py-2 pr-2">Descrição</th>
+          <th class="py-2 px-2">Vencimento</th>
+          <th class="py-2 px-2">Valor</th>
+          <th class="py-2 pl-2">Ações</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        {% for ft in faturas %}
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 pr-2">
+            <p class="font-medium text-white">{{ ft.descricao }}</p>
+            {% if ft.destino %}<p class="text-xs text-slate-500">{{ ft.destino }}</p>{% endif %}
+          </td>
+          <td class="py-2.5 px-2 text-slate-300">{{ ft.data_vencimento.strftime('%d/%m/%Y') if ft.data_vencimento else '' }}</td>
+          <td class="py-2.5 px-2 font-medium text-white">R$ {{ "%.2f"|format(ft.valor_fatura) }}</td>
+          <td class="py-2.5 pl-2">
+            <div class="flex items-center gap-2">
+              <form method="post" action="{{ url_for('cartao.toggle_fatura', fatura_id=ft.id) }}">
+                <button type="submit" class="px-2.5 py-1 rounded text-xs font-medium transition {% if ft.feito %}bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30{% else %}bg-amber-500/20 text-amber-300 hover:bg-amber-500/30{% endif %}">
+                  {{ "Paga" if ft.feito else "Pendente" }}
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('cartao.excluir_fatura', fatura_id=ft.id) }}" onsubmit="return confirm('Excluir esta fatura?');">
+                <button type="submit" class="px-2.5 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
+                  Excluir
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="py-4 text-center text-slate-500 text-xs">Nenhuma fatura registrada.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

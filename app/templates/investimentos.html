@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Investimentos e Reserva • Finanças Pi{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold text-white mb-6">Aportes, Resgates e Reserva de Emergência</h1>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+  <form method="post" action="{{ url_for('investimentos.criar_aporte') }}" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+    <h2 class="font-semibold text-sky-400">Novo Aporte</h2>
+    <input type="text" name="descricao" required placeholder="Descrição (ex: Aporte Reserva / Tesouro)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <div class="grid grid-cols-2 gap-2">
+      <select name="ativo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option>Reserva</option>
+        <option>CDB</option>
+        <option>Tesouro Selic</option>
+        <option>Tesouro Prefixado</option>
+        <option>Tesouro IPCA+</option>
+        <option>Títulos Públicos</option>
+        <option>Ações</option>
+        <option>ETFs</option>
+        <option>BDRs</option>
+        <option>FIIs</option>
+        <option>Criptomoeda</option>
+        <option>Exterior</option>
+      </select>
+      <input type="text" name="valor" required placeholder="Valor (ex: 500,00)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    </div>
+    <input type="date" name="data_investimento" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <label class="flex items-center gap-2 text-xs text-slate-300">
+      <input type="checkbox" name="feito" class="rounded" /> Aporte concluído
+    </label>
+    <button type="submit" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition">
+      Registrar Aporte
+    </button>
+  </form>
+
+  <form method="post" action="{{ url_for('investimentos.criar_resgate') }}" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+    <h2 class="font-semibold text-amber-400">Novo Resgate</h2>
+    <div class="grid grid-cols-2 gap-2">
+      <select name="tipo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <option value="Reserva">Reserva</option>
+        <option value="Outros">Outros</option>
+      </select>
+      <input type="text" name="valor" required placeholder="Valor (ex: 300,00)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    </div>
+    <input type="date" name="data_resgate" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <input type="text" name="observacao" placeholder="Observação" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+    <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition">
+      Registrar Resgate
+    </button>
+  </form>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+    <h2 class="font-semibold text-white mb-3">Aportes</h2>
+    <table class="w-full text-sm text-left">
+      <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="py-2 pr-2">Descrição</th>
+          <th class="py-2 px-2">Ativo</th>
+          <th class="py-2 px-2">Valor</th>
+          <th class="py-2 pl-2">Ações</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        {% for a in aportes %}
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 pr-2">
+            <p class="font-medium text-white">{{ a.descricao }}</p>
+            <p class="text-xs text-slate-500">{{ a.data_investimento.strftime('%d/%m/%Y') if a.data_investimento else '' }}</p>
+          </td>
+          <td class="py-2.5 px-2 text-xs text-slate-400">{{ a.ativo }}</td>
+          <td class="py-2.5 px-2 text-sky-400 font-medium">R$ {{ "%.2f"|format(a.valor) }}</td>
+          <td class="py-2.5 pl-2">
+            <div class="flex items-center gap-2">
+              <form method="post" action="{{ url_for('investimentos.toggle_aporte', aporte_id=a.id) }}">
+                <button type="submit" class="px-2 py-1 rounded text-xs font-medium transition {% if a.feito %}bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30{% else %}bg-slate-800 text-slate-300 hover:bg-slate-700{% endif %}">
+                  {{ "Sim" if a.feito else "Não" }}
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('investimentos.excluir_aporte', aporte_id=a.id) }}" onsubmit="return confirm('Excluir este aporte?');">
+                <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
+                  Excluir
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="py-4 text-center text-slate-500 text-xs">Nenhum aporte registrado.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+    <h2 class="font-semibold text-white mb-3">Resgates</h2>
+    <table class="w-full text-sm text-left">
+      <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="py-2 pr-2">Tipo</th>
+          <th class="py-2 px-2">Data</th>
+          <th class="py-2 px-2">Valor</th>
+          <th class="py-2 pl-2">Ações</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        {% for r in resgates %}
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 pr-2">
+            <p class="font-medium text-white">{{ r.tipo }}</p>
+            {% if r.observacao %}<p class="text-xs text-slate-500">{{ r.observacao }}</p>{% endif %}
+          </td>
+          <td class="py-2.5 px-2 text-xs text-slate-400">{{ r.data_resgate.strftime('%d/%m/%Y') if r.data_resgate else '' }}</td>
+          <td class="py-2.5 px-2 text-amber-400 font-medium">R$ {{ "%.2f"|format(r.valor) }}</td>
+          <td class="py-2.5 pl-2">
+            <form method="post" action="{{ url_for('investimentos.excluir_resgate', resgate_id=r.id) }}" onsubmit="return confirm('Excluir este resgate?');">
+              <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
+                Excluir
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="py-4 text-center text-slate-500 text-xs">Nenhum resgate registrado.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
