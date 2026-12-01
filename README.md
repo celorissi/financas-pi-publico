@@ -51,3 +51,6 @@ O banco SQLite é inicializado automaticamente na primeira execução. Caso quei
 ├── docker-compose.yml
 └── requirements.txt
 ```
+## Preview do Dashboard
+
+![Dashboard Finanças Pi](docs/dashboard.png)
