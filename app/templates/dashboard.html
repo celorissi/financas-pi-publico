@@ -40,7 +40,7 @@
     <form method="post" action="{{ url_for('backup.importar_json') }}" enctype="multipart/form-data"
           class="flex flex-wrap items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
       <input type="file" name="arquivo_json" accept=".json,application/json" required
-             class="text-xs text-slate-300 max-w-44 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-sky-500/15 file:text-sky-300 hover:file:bg-sky-500/25" />
+             class="text-xs text-slate-300 max-w-32 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-sky-500/15 file:text-sky-300 hover:file:bg-sky-500/25" />
       <label class="flex items-center gap-1 text-xs text-slate-400 cursor-pointer"
              title="Apaga os registros atuais antes de restaurar o backup">
         <input type="checkbox" name="substituir" class="rounded" /> Substituir tudo
@@ -54,7 +54,7 @@
     <!-- Zerar Dados -->
     <button type="button"
             onclick="abrirModalZerarDados()"
-            class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+            class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition">
       Zerar dados
     </button>
   </div>

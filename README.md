@@ -2,6 +2,10 @@
 
 Aplicação web de controle financeiro pessoal **self-hosted**, construída com **Flask**, **SQLite**, **SQLAlchemy**, **Tailwind CSS**, **Chart.js** e servida com **Gunicorn** via **Docker**.
 
+## Preview do Dashboard
+
+![Dashboard Finanças Pi](docs/dashboard.png)
+
 ## Principais funcionalidades
 
 - **Dashboard:** visão consolidada de receitas, despesas, saldo, reserva e **Gastos por Categoria** (gráfico de rosca e detalhamento).
@@ -51,6 +55,4 @@ O banco SQLite é inicializado automaticamente na primeira execução. Caso quei
 ├── docker-compose.yml
 └── requirements.txt
 ```
-## Preview do Dashboard
 
-![Dashboard Finanças Pi](docs/dashboard.png)
