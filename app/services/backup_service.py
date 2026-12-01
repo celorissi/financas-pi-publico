@@ -255,3 +255,32 @@ def importar_dados_dict(payload: dict[str, Any], substituir: bool = False) -> di
 
     db.session.commit()
     return contadores
+
+def zerar_dados_financeiros() -> dict[str, int]:
+    """Apaga todos os registros financeiros e restaura a configuração inicial zerada."""
+    try:
+        totais = {
+            "resgates": Resgate.query.delete(),
+            "faturas": Fatura.query.delete(),
+            "aportes": Aporte.query.delete(),
+            "lancamentos": Lancamento.query.delete(),
+            "despesas_fixas": DespesaFixa.query.delete(),
+            "entradas": Entrada.query.delete(),
+            "conta_config": ContaConfig.query.delete(),
+        }
+        db.session.flush()
+        db.session.add(
+            ContaConfig(
+                saldo_inicial=0.0,
+                reserva_inicial=0.0,
+                ano_referencia=date.today().year,
+                mes_override=0,
+                multiplicador_reserva=6.0,
+                base_reserva="saida",
+            )
+        )
+        db.session.commit()
+        return totais
+    except Exception:
+        db.session.rollback()
+        raise

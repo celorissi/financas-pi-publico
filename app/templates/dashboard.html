@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Dashboard • Finanças Pi{% endblock %}
+{% block title %}Dashboard • Finanças Pi
+{% endblock %}
 
 {% block content %}
 <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 mb-6">
@@ -50,6 +51,12 @@
         Importar
       </button>
     </form>
+    <!-- Zerar Dados -->
+    <button type="button"
+            onclick="abrirModalZerarDados()"
+            class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+      Zerar dados
+    </button>
   </div>
 </div>
 
@@ -365,5 +372,65 @@
       });
     }
   })();
+</script>
+
+<!-- Modal de Confirmação: Zerar Dados -->
+<div id="modal-zerar-dados"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4">
+  <div class="bg-slate-900 border border-rose-500/40 rounded-2xl max-w-md w-full p-6 shadow-xl">
+    <h3 class="text-lg font-bold text-rose-400">Apagar e começar do zero?</h3>
+    <p class="text-sm text-slate-300 mt-2">
+      Esta ação remove permanentemente entradas, despesas fixas, lançamentos, aportes, faturas e resgates,
+      redefinindo o saldo inicial para zero. Se quiser manter uma cópia, exporte o JSON antes.
+    </p>
+    <form method="post" action="{{ url_for('backup.zerar_dados') }}" class="mt-4 space-y-4">
+      <div>
+        <label for="input-confirmacao-zerar" class="block text-xs uppercase tracking-wider text-slate-400 mb-1.5">
+          Digite <span class="font-mono font-bold text-rose-300">ZERAR</span> para confirmar
+        </label>
+        <input id="input-confirmacao-zerar"
+               type="text"
+               name="confirmacao"
+               autocomplete="off"
+               required
+               placeholder="ZERAR"
+               class="w-full bg-slate-950 border border-slate-700 focus:border-rose-400 rounded-lg px-3 py-2 text-sm text-slate-100 outline-none" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button"
+                onclick="fecharModalZerarDados()"
+                class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+          Cancelar
+        </button>
+        <button type="submit"
+                class="bg-rose-600 hover:bg-rose-500 text-white font-semibold px-4 py-2 rounded-lg text-sm transition">
+          Confirmar e zerar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function abrirModalZerarDados() {
+    const modal = document.getElementById("modal-zerar-dados");
+    const input = document.getElementById("input-confirmacao-zerar");
+    if (modal) {
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
+  }
+
+  function fecharModalZerarDados() {
+    const modal = document.getElementById("modal-zerar-dados");
+    if (modal) {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+  }
 </script>
 {% endblock %}

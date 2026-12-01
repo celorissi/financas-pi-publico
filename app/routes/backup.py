@@ -1,4 +1,4 @@
-"""Rotas para exportar backup JSON e importar/restaurar dados."""
+"""Rotas para exportar backup JSON, importar/restaurar dados e zerar o banco."""
 
 from __future__ import annotations
 
@@ -7,7 +7,11 @@ from datetime import datetime
 from flask import Blueprint, Response, flash, redirect, request, url_for
 
 from app.models import Categoria, db
-from app.services.backup_service import exportar_dados_dict, importar_dados_dict
+from app.services.backup_service import (
+    exportar_dados_dict,
+    importar_dados_dict,
+    zerar_dados_financeiros,
+)
 
 backup_bp = Blueprint("backup", __name__)
 
@@ -66,4 +70,21 @@ def importar_json():
         f"{resumo['faturas']} faturas e {resumo['resgates']} resgates.",
         "success",
     )
+    return redirect(url_for("dashboard.index"))
+
+
+@backup_bp.post("/zerar")
+def zerar_dados():
+    confirmacao = (request.form.get("confirmacao") or "").strip().upper()
+    if confirmacao != "ZERAR":
+        flash("Digite ZERAR no campo de confirmação para apagar os dados financeiros.", "warning")
+        return redirect(url_for("dashboard.index"))
+
+    try:
+        zerar_dados_financeiros()
+    except Exception as exc:
+        flash(f"Falha ao zerar os dados: {exc}", "warning")
+        return redirect(url_for("dashboard.index"))
+
+    flash("Todos os dados financeiros foram apagados e a conta voltou ao estado inicial.", "success")
     return redirect(url_for("dashboard.index"))
