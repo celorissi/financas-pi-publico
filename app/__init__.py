@@ -70,6 +70,7 @@ def create_app() -> Flask:
     from app.routes.api import api_bp
     from app.routes.backup import backup_bp
     from app.routes.anotacoes import anotacoes_bp
+    from app.routes.planejamento import planejamento_bp
 
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(lancamentos_bp, url_prefix="/lancamentos")
@@ -78,6 +79,7 @@ def create_app() -> Flask:
     app.register_blueprint(api_bp, url_prefix="/api")
     app.register_blueprint(backup_bp, url_prefix="/backup")
     app.register_blueprint(anotacoes_bp)
+    app.register_blueprint(planejamento_bp)
 
     with app.app_context():
         _garantir_schema_e_seed()

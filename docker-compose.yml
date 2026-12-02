@@ -3,10 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: financas-pi
+    container_name: financas-pi-publico
     restart: unless-stopped
     ports:
-      - "5055:5055"
+      - "5056:5055"
     environment:
       - TZ=America/Sao_Paulo
       - SECRET_KEY=${SECRET_KEY:-change-this-secret-key-in-production}
