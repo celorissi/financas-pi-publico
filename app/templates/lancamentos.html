@@ -175,11 +175,19 @@
               </button>
             </form>
 <button type="button"
-              onclick="abrirModalEdicao('fixa', {{ f.id }}, {descricao: {{ f.descricao|tojson }}, categoria: {{ (f.categoria or "")|tojson }}, dia_vencimento: {{ f.dia_vencimento }}, forma_pagamento: {{ f.forma_pagamento|tojson }}, valor_mensal: {{ "%.2f"|format(f.total_ano() / 12) }}, feito: {{ "true" if f.feito else "false" }}})"
+              data-tipo="fixa"
+              data-id="{{ f.id }}"
+              data-descricao="{{ f.descricao|e }}"
+              data-categoria="{{ (f.categoria or '')|e }}"
+              data-dia-vencimento="{{ f.dia_vencimento }}"
+              data-forma-pagamento="{{ f.forma_pagamento|e }}"
+              data-valor-mensal="{{ '%.2f'|format(f.total_ano() / 12) }}"
+              data-feito="{{ '1' if f.feito else '0' }}"
+              onclick="abrirModalEdicaoDeBotao(this)"
               class="px-2.5 py-1 rounded text-xs font-medium bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 transition">
               Editar
             </button>
-                        <form method="post" action="{{ url_for('lancamentos.excluir_fixa', fixa_id=f.id) }}" onsubmit="return confirm('Excluir a despesa fixa {{ f.descricao }}?');">
+            <form method="post" action="{{ url_for('lancamentos.excluir_fixa', fixa_id=f.id) }}" onsubmit="return confirm('Excluir a despesa fixa {{ f.descricao }}?');">
               <button type="submit" class="px-2.5 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
                 Excluir
               </button>
@@ -229,11 +237,22 @@
                 </button>
               </form>
 <button type="button"
-                onclick="abrirModalEdicao('lancamento', {{ l.id }}, {descricao: {{ l.descricao|tojson }}, categoria_aba: {{ l.categoria_aba|tojson }}, categoria: {{ (l.categoria or "")|tojson }}, destino: {{ (l.destino or "")|tojson }}, forma_pagamento: {{ l.forma_pagamento|tojson }}, data_compra: {{ (l.data_compra.strftime('%Y-%m-%d') if l.data_compra else "")|tojson }}, data_pagamento: {{ (l.data_pagamento.strftime('%Y-%m-%d') if l.data_pagamento else "")|tojson }}, valor: {{ "%.2f"|format(l.valor) }}, feito: {{ "true" if l.feito else "false" }}})"
+                data-tipo="lancamento"
+                data-id="{{ l.id }}"
+                data-descricao="{{ l.descricao|e }}"
+                data-categoria-aba="{{ l.categoria_aba|e }}"
+                data-categoria="{{ (l.categoria or '')|e }}"
+                data-destino="{{ (l.destino or '')|e }}"
+                data-forma-pagamento="{{ l.forma_pagamento|e }}"
+                data-data-compra="{{ l.data_compra.strftime('%Y-%m-%d') if l.data_compra else '' }}"
+                data-data-pagamento="{{ l.data_pagamento.strftime('%Y-%m-%d') if l.data_pagamento else '' }}"
+                data-valor="{{ '%.2f'|format(l.valor) }}"
+                data-feito="{{ '1' if l.feito else '0' }}"
+                onclick="abrirModalEdicaoDeBotao(this)"
                 class="px-2 py-1 rounded text-xs font-medium bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 transition">
                 Editar
               </button>
-                            <form method="post" action="{{ url_for('lancamentos.excluir_lancamento', item_id=l.id) }}" onsubmit="return confirm('Excluir este lançamento?');">
+              <form method="post" action="{{ url_for('lancamentos.excluir_lancamento', item_id=l.id) }}" onsubmit="return confirm('Excluir este lançamento?');">
                 <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
                   Excluir
                 </button>
@@ -279,11 +298,19 @@
                 </button>
               </form>
 <button type="button"
-                onclick="abrirModalEdicao('entrada', {{ e.id }}, {descricao: {{ e.descricao|tojson }}, origem: {{ (e.origem or "")|tojson }}, tipo_renda: {{ e.tipo_renda|tojson }}, data_recebimento: {{ (e.data_recebimento.strftime('%Y-%m-%d') if e.data_recebimento else "")|tojson }}, valor: {{ "%.2f"|format(e.valor) }}, feito: {{ "true" if e.feito else "false" }}})"
+                data-tipo="entrada"
+                data-id="{{ e.id }}"
+                data-descricao="{{ e.descricao|e }}"
+                data-origem="{{ (e.origem or '')|e }}"
+                data-tipo-renda="{{ e.tipo_renda|e }}"
+                data-data-recebimento="{{ e.data_recebimento.strftime('%Y-%m-%d') if e.data_recebimento else '' }}"
+                data-valor="{{ '%.2f'|format(e.valor) }}"
+                data-feito="{{ '1' if e.feito else '0' }}"
+                onclick="abrirModalEdicaoDeBotao(this)"
                 class="px-2 py-1 rounded text-xs font-medium bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 transition">
                 Editar
               </button>
-                            <form method="post" action="{{ url_for('lancamentos.excluir_entrada', item_id=e.id) }}" onsubmit="return confirm('Excluir esta entrada?');">
+              <form method="post" action="{{ url_for('lancamentos.excluir_entrada', item_id=e.id) }}" onsubmit="return confirm('Excluir esta entrada?');">
                 <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
                   Excluir
                 </button>
@@ -512,6 +539,28 @@
 </div>
 
 <script>
+  function abrirModalEdicaoDeBotao(btn) {
+    if (!btn) return;
+    const d = btn.dataset;
+    const dados = {
+      descricao: d.descricao || "",
+      origem: d.origem || "",
+      tipo_renda: d.tipoRenda || "Renda Trabalho",
+      data_recebimento: d.dataRecebimento || "",
+      categoria_aba: d.categoriaAba || "VARIAVEL",
+      categoria: d.categoria || "",
+      destino: d.destino || "",
+      forma_pagamento: d.formaPagamento || "Pix",
+      data_compra: d.dataCompra || "",
+      data_pagamento: d.dataPagamento || "",
+      dia_vencimento: d.diaVencimento ? Number(d.diaVencimento) : 1,
+      valor_mensal: d.valorMensal || "",
+      valor: d.valor || "",
+      feito: d.feito === "1" || d.feito === "true"
+    };
+    abrirModalEdicao(d.tipo, d.id, dados);
+  }
+
   function abrirModalEdicao(tipo, id, dados) {
     const modal = document.getElementById("modal-editar-lancamento");
     const form = document.getElementById("form-editar-lancamento");
