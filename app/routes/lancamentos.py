@@ -301,3 +301,69 @@ def excluir_fixa(fixa_id: int):
     db.session.commit()
     flash("Despesa fixa excluída.", "success")
     return redirect(url_for("lancamentos.listar", ano=ano))
+
+@lancamentos_bp.route("/entrada/<int:item_id>/editar", methods=["POST"])
+def editar_entrada(item_id: int):
+    item = Entrada.query.get_or_404(item_id)
+    item.descricao = (request.form.get("descricao") or item.descricao or "Receita").strip()
+    origem = (request.form.get("origem") or "").strip()
+    item.origem = origem or None
+    item.tipo_renda = (request.form.get("tipo_renda") or item.tipo_renda or "Renda Trabalho").strip()
+    data_rec = _parse_data(request.form.get("data_recebimento"))
+    if data_rec:
+        item.data_recebimento = data_rec
+    item.valor = _parse_valor(request.form.get("valor"))
+    item.feito = request.form.get("feito") == "on"
+    db.session.commit()
+    flash("Entrada atualizada.", "success")
+    return redirect(url_for("lancamentos.listar"))
+
+
+@lancamentos_bp.route("/item/<int:item_id>/editar", methods=["POST"])
+def editar_lancamento(item_id: int):
+    item = Lancamento.query.get_or_404(item_id)
+    cat_aba = (request.form.get("categoria_aba") or item.categoria_aba or "VARIAVEL").strip().upper()
+    if cat_aba not in {"ADICIONAL", "VARIAVEL"}:
+        cat_aba = "VARIAVEL"
+
+    item.categoria_aba = cat_aba
+    item.categoria = _garantir_categoria_existe(request.form.get("categoria"))
+    item.descricao = (request.form.get("descricao") or item.descricao or "Despesa").strip()
+    destino = (request.form.get("destino") or "").strip()
+    item.destino = destino or None
+    item.forma_pagamento = (request.form.get("forma_pagamento") or item.forma_pagamento or "Pix").strip()
+
+    dt_compra = _parse_data(request.form.get("data_compra"))
+    if dt_compra:
+        item.data_compra = dt_compra
+    dt_pag = _parse_data(request.form.get("data_pagamento") or request.form.get("data_compra"))
+    if dt_pag:
+        item.data_pagamento = dt_pag
+
+    item.valor = _parse_valor(request.form.get("valor"))
+    item.feito = request.form.get("feito") == "on"
+    db.session.commit()
+    flash("Despesa atualizada.", "success")
+    return redirect(url_for("lancamentos.listar"))
+
+
+@lancamentos_bp.route("/fixa/<int:fixa_id>/editar", methods=["POST"])
+def editar_fixa(fixa_id: int):
+    fixa = DespesaFixa.query.get_or_404(fixa_id)
+    fixa.descricao = (request.form.get("descricao") or fixa.descricao or "Despesa Fixa").strip()
+    fixa.categoria = _garantir_categoria_existe(request.form.get("categoria"))
+    dia = request.form.get("dia_vencimento", type=int)
+    if dia:
+        fixa.dia_vencimento = max(1, min(31, dia))
+    fixa.forma_pagamento = (request.form.get("forma_pagamento") or fixa.forma_pagamento or "Débito").strip()
+    fixa.feito = request.form.get("feito") == "on"
+
+    raw_valor = (request.form.get("valor_mensal") or "").strip()
+    if raw_valor:
+        novo_valor = _parse_valor(raw_valor)
+        for m in range(1, 13):
+            fixa.set_valor_mes(m, novo_valor)
+
+    db.session.commit()
+    flash("Despesa fixa atualizada.", "success")
+    return redirect(url_for("lancamentos.listar", ano=fixa.ano))

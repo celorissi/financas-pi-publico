@@ -174,7 +174,12 @@
                 {{ "Pago" if f.feito else "Pendente" }}
               </button>
             </form>
-            <form method="post" action="{{ url_for('lancamentos.excluir_fixa', fixa_id=f.id) }}" onsubmit="return confirm('Excluir a despesa fixa {{ f.descricao }}?');">
+<button type="button"
+              onclick="abrirModalEdicao('fixa', {{ f.id }}, {descricao: {{ f.descricao|tojson }}, categoria: {{ (f.categoria or "")|tojson }}, dia_vencimento: {{ f.dia_vencimento }}, forma_pagamento: {{ f.forma_pagamento|tojson }}, valor_mensal: {{ "%.2f"|format(f.total_ano() / 12) }}, feito: {{ "true" if f.feito else "false" }}})"
+              class="px-2.5 py-1 rounded text-xs font-medium bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 transition">
+              Editar
+            </button>
+                        <form method="post" action="{{ url_for('lancamentos.excluir_fixa', fixa_id=f.id) }}" onsubmit="return confirm('Excluir a despesa fixa {{ f.descricao }}?');">
               <button type="submit" class="px-2.5 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
                 Excluir
               </button>
@@ -223,7 +228,12 @@
                   {{ "Sim" if l.feito else "Não" }}
                 </button>
               </form>
-              <form method="post" action="{{ url_for('lancamentos.excluir_lancamento', item_id=l.id) }}" onsubmit="return confirm('Excluir este lançamento?');">
+<button type="button"
+                onclick="abrirModalEdicao('lancamento', {{ l.id }}, {descricao: {{ l.descricao|tojson }}, categoria_aba: {{ l.categoria_aba|tojson }}, categoria: {{ (l.categoria or "")|tojson }}, destino: {{ (l.destino or "")|tojson }}, forma_pagamento: {{ l.forma_pagamento|tojson }}, data_compra: {{ (l.data_compra.strftime('%Y-%m-%d') if l.data_compra else "")|tojson }}, data_pagamento: {{ (l.data_pagamento.strftime('%Y-%m-%d') if l.data_pagamento else "")|tojson }}, valor: {{ "%.2f"|format(l.valor) }}, feito: {{ "true" if l.feito else "false" }}})"
+                class="px-2 py-1 rounded text-xs font-medium bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 transition">
+                Editar
+              </button>
+                            <form method="post" action="{{ url_for('lancamentos.excluir_lancamento', item_id=l.id) }}" onsubmit="return confirm('Excluir este lançamento?');">
                 <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
                   Excluir
                 </button>
@@ -268,7 +278,12 @@
                   {{ "Sim" if e.feito else "Não" }}
                 </button>
               </form>
-              <form method="post" action="{{ url_for('lancamentos.excluir_entrada', item_id=e.id) }}" onsubmit="return confirm('Excluir esta entrada?');">
+<button type="button"
+                onclick="abrirModalEdicao('entrada', {{ e.id }}, {descricao: {{ e.descricao|tojson }}, origem: {{ (e.origem or "")|tojson }}, tipo_renda: {{ e.tipo_renda|tojson }}, data_recebimento: {{ (e.data_recebimento.strftime('%Y-%m-%d') if e.data_recebimento else "")|tojson }}, valor: {{ "%.2f"|format(e.valor) }}, feito: {{ "true" if e.feito else "false" }}})"
+                class="px-2 py-1 rounded text-xs font-medium bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 transition">
+                Editar
+              </button>
+                            <form method="post" action="{{ url_for('lancamentos.excluir_entrada', item_id=e.id) }}" onsubmit="return confirm('Excluir esta entrada?');">
                 <button type="submit" class="px-2 py-1 rounded text-xs font-medium bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">
                   Excluir
                 </button>
@@ -374,4 +389,197 @@
     });
   })();
 </script>
+
+<!-- Modal de Edição de Lançamento -->
+<div id="modal-editar-lancamento" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4">
+  <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <h3 id="modal-edit-titulo" class="text-lg font-semibold text-white">Editar Registro</h3>
+      <button type="button" onclick="fecharModalEdicao()" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+    </div>
+
+    <form id="form-editar-lancamento" method="post" class="mt-4 space-y-3">
+      <div>
+        <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Descrição</label>
+        <input id="edit-descricao" name="descricao" type="text" required
+               class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+      </div>
+
+      <!-- Campos exclusivos de Entrada -->
+      <div id="campos-edit-entrada" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Origem</label>
+          <input id="edit-origem" name="origem" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Tipo de Renda</label>
+          <input id="edit-tipo-renda" name="tipo_renda" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Data Recebimento</label>
+          <input id="edit-data-recebimento" name="data_recebimento" type="date"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Valor (R$)</label>
+          <input id="edit-valor-entrada" name="valor" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+      </div>
+
+      <!-- Campos exclusivos de Despesa Variável / Adicional -->
+      <div id="campos-edit-lancamento" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Tipo (Variável / Adicional)</label>
+          <select id="edit-categoria-aba" name="categoria_aba"
+                  class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none">
+            <option value="VARIAVEL">VARIAVEL</option>
+            <option value="ADICIONAL">ADICIONAL</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Categoria</label>
+          <input id="edit-categoria-lanc" name="categoria" type="text" list="lista-categorias-sugeridas"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Forma de Pagamento</label>
+          <input id="edit-forma-pag-lanc" name="forma_pagamento" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Valor (R$)</label>
+          <input id="edit-valor-lanc" name="valor" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Data Compra</label>
+          <input id="edit-data-compra" name="data_compra" type="date"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Data Pagamento</label>
+          <input id="edit-data-pagamento" name="data_pagamento" type="date"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+      </div>
+
+      <!-- Campos exclusivos de Despesa Fixa -->
+      <div id="campos-edit-fixa" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Categoria</label>
+          <input id="edit-categoria-fixa" name="categoria" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Dia Vencimento</label>
+          <input id="edit-dia-vencimento" name="dia_vencimento" type="number" min="1" max="31"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Forma de Pagamento</label>
+          <input id="edit-forma-pag-fixa" name="forma_pagamento" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-slate-400 mb-1">Valor Mensal Base (R$)</label>
+          <input id="edit-valor-mensal" name="valor_mensal" type="text"
+                 class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <label class="inline-flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+          <input id="edit-feito" name="feito" type="checkbox" class="rounded border-slate-600 bg-slate-950 text-sky-500" />
+          <span id="edit-feito-label">Concluído / Pago / Recebido</span>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+        <button type="button" onclick="fecharModalEdicao()"
+                class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          Cancelar
+        </button>
+        <button type="submit"
+                class="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+          Salvar Alterações
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function abrirModalEdicao(tipo, id, dados) {
+    const modal = document.getElementById("modal-editar-lancamento");
+    const form = document.getElementById("form-editar-lancamento");
+    const titulo = document.getElementById("modal-edit-titulo");
+
+    const grpEntrada = document.getElementById("campos-edit-entrada");
+    const grpLanc = document.getElementById("campos-edit-lancamento");
+    const grpFixa = document.getElementById("campos-edit-fixa");
+
+    // Desabilita inputs ocultos para não enviarem campos duplicados no POST
+    [grpEntrada, grpLanc, grpFixa].forEach(grp => {
+      grp.classList.add("hidden");
+      grp.classList.remove("grid");
+      grp.querySelectorAll("input, select").forEach(el => { el.disabled = true; });
+    });
+
+    document.getElementById("edit-descricao").value = dados.descricao || "";
+    document.getElementById("edit-feito").checked = Boolean(dados.feito);
+
+    if (tipo === "entrada") {
+      titulo.textContent = "Editar Entrada";
+      form.action = `/lancamentos/entrada/${id}/editar`;
+      grpEntrada.classList.remove("hidden");
+      grpEntrada.classList.add("grid");
+      grpEntrada.querySelectorAll("input, select").forEach(el => { el.disabled = false; });
+
+      document.getElementById("edit-origem").value = dados.origem || "";
+      document.getElementById("edit-tipo-renda").value = dados.tipo_renda || "Renda Trabalho";
+      document.getElementById("edit-data-recebimento").value = dados.data_recebimento || "";
+      document.getElementById("edit-valor-entrada").value = dados.valor || "";
+      document.getElementById("edit-feito-label").textContent = "Já recebido (Realizado)";
+    } else if (tipo === "lancamento") {
+      titulo.textContent = "Editar Despesa Variável / Adicional";
+      form.action = `/lancamentos/item/${id}/editar`;
+      grpLanc.classList.remove("hidden");
+      grpLanc.classList.add("grid");
+      grpLanc.querySelectorAll("input, select").forEach(el => { el.disabled = false; });
+
+      document.getElementById("edit-categoria-aba").value = dados.categoria_aba || "VARIAVEL";
+      document.getElementById("edit-categoria-lanc").value = dados.categoria || "";
+      document.getElementById("edit-forma-pag-lanc").value = dados.forma_pagamento || "Pix";
+      document.getElementById("edit-valor-lanc").value = dados.valor || "";
+      document.getElementById("edit-data-compra").value = dados.data_compra || "";
+      document.getElementById("edit-data-pagamento").value = dados.data_pagamento || "";
+      document.getElementById("edit-feito-label").textContent = "Pago / Concluído";
+    } else if (tipo === "fixa") {
+      titulo.textContent = "Editar Despesa Fixa";
+      form.action = `/lancamentos/fixa/${id}/editar`;
+      grpFixa.classList.remove("hidden");
+      grpFixa.classList.add("grid");
+      grpFixa.querySelectorAll("input, select").forEach(el => { el.disabled = false; });
+
+      document.getElementById("edit-categoria-fixa").value = dados.categoria || "";
+      document.getElementById("edit-dia-vencimento").value = dados.dia_vencimento || 1;
+      document.getElementById("edit-forma-pag-fixa").value = dados.forma_pagamento || "Débito";
+      document.getElementById("edit-valor-mensal").value = dados.valor_mensal || "";
+      document.getElementById("edit-feito-label").textContent = "Marcada como paga";
+    }
+
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+
+  function fecharModalEdicao() {
+    const modal = document.getElementById("modal-editar-lancamento");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+</script>
+
 {% endblock %}
